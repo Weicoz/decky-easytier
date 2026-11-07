@@ -9,6 +9,8 @@ main:
           script: "pnpm install --frozen-lockfile=false"
         - name: 构建插件
           script: "pnpm run build"
+        - name: 安装打包工具
+          script: apt-get update && apt-get install -y --no-install-recommends zip
         - name: 打包插件
           script: "mkdir -p build/decky-easytier && cp -r dist main.py web_server.py plugin.json README.md LICENSE build/decky-easytier/ && cd build && zip -r ../decky-easytier.zip decky-easytier"
         - name: 保存构建附件
@@ -25,5 +27,7 @@ main:
           script: "pnpm install --frozen-lockfile=false"
         - name: 构建插件
           script: "pnpm run build"
+        - name: 安装打包工具
+          script: apt-get update && apt-get install -y --no-install-recommends zip
         - name: 打包插件
           script: "mkdir -p build/decky-easytier && cp -r dist main.py web_server.py plugin.json README.md LICENSE build/decky-easytier/ && cd build && zip -r ../decky-easytier.zip decky-easytier"
