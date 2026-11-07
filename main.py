@@ -95,6 +95,26 @@ class Plugin:
         except Exception:
             pass
 
+        # 优化系统内存与缓存调度：swappiness=1 + vfs_cache_pressure=50 (优先物理RAM，减少元数据频繁回收)
+        try:
+            subprocess.run(["/usr/bin/sysctl", "-w", "vm.swappiness=1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+            subprocess.run(["/usr/bin/sysctl", "-w", "vm.vfs_cache_pressure=50"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+            os.makedirs("/etc/sysctl.d", exist_ok=True)
+            with open("/etc/sysctl.d/99-deck-performance.conf", "w", encoding="utf-8") as f:
+                f.write("vm.swappiness=1\nvm.vfs_cache_pressure=50\n")
+            decky.logger.info("Decky Easytier: vm.swappiness=1 and vfs_cache_pressure=50 applied")
+        except Exception as e:
+            decky.logger.warning(f"Decky Easytier: failed to set kernel parameters: {e}")
+
+        # 开启 NVMe 定期 TRIM 任务 (防止大游戏安装卸载后闪存掉速)
+        try:
+            subprocess.run(["/usr/bin/systemctl", "enable", "--now", "fstrim.timer"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+            # 在后台执行一次初始 TRIM 修剪
+            subprocess.Popen(["/usr/sbin/fstrim", "-a"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+            decky.logger.info("Decky Easytier: fstrim.timer enabled")
+        except Exception as e:
+            decky.logger.warning(f"Decky Easytier: failed to enable fstrim: {e}")
+
         # 启动独立的 Web Dashboard 进程 (通过系统原生 Python3)
         self._start_web_server()
 
